@@ -12,7 +12,13 @@ from robot_control.path_planning import PathPlan
 INTRINSTIC_CALIBRATION_MATRIX = np.array([
     [0.565034, 0.733764],
     [-4.08242, 3.82298]
+<<<<<<< HEAD
 )]
+=======
+])
+
+
+>>>>>>> e14abba (resolving merge conflict with main on calibration)
 MAX_MOTOR_COMMAND = 0.5
 DRIVE_SPEED = 0.2
 TURN_SPEED = 3.0
