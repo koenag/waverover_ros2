@@ -12,10 +12,7 @@ from robot_control.path_planning import PathPlan
 INTRINSTIC_CALIBRATION_MATRIX = np.array([
     [0.565034, 0.733764],
     [-4.08242, 3.82298]
-<<<<<<< HEAD
 )]
-=======
-])
 
 
 >>>>>>> e14abba (resolving merge conflict with main on calibration)
@@ -67,6 +64,7 @@ class MovementController(Node):
         self.create_subscription(
             Pose2D, '/robot_pose', self.update_pose, 10)
        
+<<<<<<< HEAD
         '''with open('./waypoint_2.txt') as file:
             self.waypoints = [
                 (
@@ -84,6 +82,13 @@ class MovementController(Node):
         # intial set of waypoints
         self.waypoints = self.generate_waypoints()
         self.get_logger().info(f"INITIAL WAYPOINTS  = {self.waypoints}")
+=======
+       
+        self.pathplanning = PathPlan()
+        self.waypoints = self.pathplanning.get_shortest_path()
+        #self.waypoints = self.pathplanning.get_max_safety()
+        self.get_logger().info(f"WAYPOINTS  = {self.waypoints}")
+>>>>>>> 1adc23b (roll back goal update and swtich the shortest path)
         self.waypoint_index = 1  # Waypoint 0 is the starting position
         self.loop_iteration = 0  # counts how many squares you've done
         self.pose = None
