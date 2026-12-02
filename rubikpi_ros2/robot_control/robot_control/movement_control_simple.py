@@ -36,7 +36,7 @@ OFFSET = (0.5, 0.5, 0)
 # Wall points for roomba
 WALL_B = 0.5
 WALL_T = 2
-WALL_L = 2.5
+WALL_L = 2
 WALL_R = 0.5
 CW = 0.22
 THRESHOLD_TO_CONVG = 0.1
