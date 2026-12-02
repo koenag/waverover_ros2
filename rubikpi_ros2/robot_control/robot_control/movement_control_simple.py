@@ -9,7 +9,7 @@ from std_msgs.msg import Float32MultiArray
 
 from robot_control.path_planning import PathPlan
 # Motion settings
-INTRINSTIC_CALIBRATION_MATRIIX = np.array([
+INTRINSTIC_CALIBRATION_MATRIX = np.array([
     [0.565034, 0.733764],
     [-4.08242, 3.82298]
 ])
@@ -130,7 +130,7 @@ class MovementController(Node):
 
     def command(self, linear_speed, angular_speed):
         left, right = np.linalg.solve(
-            INTRINSTIC_CALIBRATION_MATRIIX, [linear_speed, angular_speed])
+            INTRINSTIC_CALIBRATION_MATRIX, [linear_speed, angular_speed])
 
         scale = max(
             1.0,
@@ -157,7 +157,7 @@ class MovementController(Node):
 
         # LOG: Movement command and calibration output
         left, right = np.linalg.solve(
-            INTRINSTIC_CALIBRATION_MATRIIX, [linear_speed, angular_speed])
+            INTRINSTIC_CALIBRATION_MATRIX, [linear_speed, angular_speed])
 
         scale = max(
             1.0,
