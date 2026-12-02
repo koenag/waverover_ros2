@@ -1,5 +1,6 @@
 import math
 import time
+import csv
 
 import numpy as np
 import rclpy
@@ -99,9 +100,10 @@ class MovementController(Node):
         self.create_timer(CALLBACK_FREQUENCY, self.move)
 
         # 2D Trajectory history
-        self.position_history = [OFFSET]
-        self.position_estimate= OFFSET
-        self.create_timer(REPORT_PERIOD, self.report_position_history)
+        self.position_history = []
+        self.position_estimate = OFFSET
+        self.last_logged_pose_time = 0.0
+        self.create_timer(CALLBACK_FREQUENCY, self.report_position_history)
 
         self.position_reached = False
         self.has_converged = False
@@ -122,12 +124,36 @@ class MovementController(Node):
         self.pose_time = time.monotonic()
 
     def report_position_history(self):
+        now = time.monotonic()
         if self.movement:
-            self.position_history.append(self.position_estimate)
-        elif self.pose is not None:
-            self.position_history.append(self.pose)
-        else:
-            self.position_history.append(self.position_history[-1] if self.position_history else self.position_estimate)
+            (_, _, v, w, start_time, duration,
+            starting_pose, _) = self.movement
+            dt = min(max(now - start_time, 0.0), duration)
+            x, y, theta = starting_pose
+            # Estimate position during open-loop movement
+            x += v * dt * math.cos(theta)
+            y += v * dt * math.sin(theta)
+            theta = wrap_angle(theta + w * dt)
+            self.position_history.append(
+                (now, x, y, theta, "predicted")
+            )
+        elif self.pose is not None and self.pose_time > self.last_logged_pose_time:
+            # Record new AprilTag-based pose
+            self.position_history.append(
+                (self.pose_time, *self.pose, "localized")
+            )
+            self.last_logged_pose_time = self.pose_time
+
+    def save_trajectory(self):
+        with open("trajectory.csv", "w", newline="") as file:
+            writer = csv.writer(file)
+
+            writer.writerow(["time", "x", "y", "theta", "source"])
+            writer.writerows(self.position_history)
+
+        self.get_logger().info(
+            f"Saved {len(self.position_history)} trajectory points"
+        )
 
     def command(self, linear_speed, angular_speed):
         left, right = np.linalg.solve(
@@ -238,7 +264,6 @@ class MovementController(Node):
 
         if self.waypoint_index >= len(self.waypoints): # once it's reached waypoint 3 
             #self.command(0.0, 0.0)
-            self.get_logger().info(f"Trajectory: {self.position_history}")
             self.get_logger().info(f"Total linear distance travelled: {self.total_linear_distance_travelled}")
             self.get_logger().info(f"Total angular distance travelled: {self.total_angular_distance_travelled}")
             self.loop_iteration += 1 #head back to the region you started in (along the L,B border)
@@ -255,6 +280,7 @@ class MovementController(Node):
                 self.get_logger().info(f"Total angular distance travelled: {self.total_angular_distance_travelled}")
                 self.has_converged = True
                 self.command(0.0, 0.0)
+                self.save_trajectory()
                 self.get_logger().info("Reached Center")
                 return
                     
@@ -374,7 +400,9 @@ def main(args=None):
         pass
     finally:
         node.command(0.0, 0.0)
+        node.save_trajectory()
         node.destroy_node()
+
         if rclpy.ok():
             rclpy.shutdown()
         
