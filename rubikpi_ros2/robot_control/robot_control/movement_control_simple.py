@@ -249,6 +249,9 @@ class MovementController(Node):
             self.waypoints = self.generate_waypoints()
 
             if self.reached_level_coverage():
+                self.get_logger().info(f"Trajectory: {self.position_history}")
+                self.get_logger().info(f"Total linear distance travelled: {self.total_linear_distance_travelled}")
+                self.get_logger().info(f"Total angular distance travelled: {self.total_angular_distance_travelled}")
                 self.has_converged = True
                 self.command(0.0, 0.0)
                 self.get_logger().info("Reached Center")
