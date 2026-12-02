@@ -31,13 +31,13 @@ REPORT_PERIOD = 0.5
 #robot settings:
 ROBOT_RADIUS = 0.10
 
-OFFSET = (0.7, 0.4, 0)
+OFFSET = (0.5, 0.5, 0)
 
 # Wall points for roomba
-WALL_B = 0
+WALL_B = 0.5
 WALL_T = 2
-WALL_L = 0
-WALL_R = 2
+WALL_L = 2.5
+WALL_R = 0.5
 CW = 0.22
 THRESHOLD_TO_CONVG = 0.1
 
@@ -76,10 +76,11 @@ class MovementController(Node):
         #self.waypoints = self.pathplanning.get_max_safety()
 
         # intial set of waypoints
-        self.waypoints = self.generate_waypoints()
-        self.get_logger().info(f"INITIAL WAYPOINTS  = {self.waypoints}")
+        
         self.waypoint_index = 1  # Waypoint 0 is the starting position
         self.loop_iteration = 0  # counts how many squares you've done
+        self.waypoints = self.generate_waypoints()
+        self.get_logger().info(f"INITIAL WAYPOINTS  = {self.waypoints}")
         self.pose = None
         self.pose_time = 0.0
         self.used_pose_time = 0.0
@@ -177,10 +178,10 @@ class MovementController(Node):
         i = self.loop_iteration
 
         return [
-            (WALL_L + max(0, i-1)*CW, WALL_B + i*CW, -np.pi/2),
-            (WALL_R - i*CW, WALL_B + i*CW, 0),
-            (WALL_R - i*CW, WALL_T - i*CW, np.pi/2),
-            (WALL_L + i*CW, WALL_T - i*CW, -np.pi)
+            (WALL_B + max(0, i-1)*CW, WALL_R + i*CW, -np.pi/2),
+            (WALL_T - i*CW, WALL_R + i*CW, 0),
+            (WALL_T - i*CW, WALL_L - i*CW, np.pi/2),
+            (WALL_B + i*CW, WALL_L - i*CW, -np.pi)
         ]
     def reached_level_coverage(self):
         assert self.pose, f'No robot pose to establish whether robot has reached the center'
