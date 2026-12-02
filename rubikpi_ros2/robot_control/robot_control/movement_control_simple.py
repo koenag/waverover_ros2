@@ -61,7 +61,6 @@ class MovementController(Node):
         self.create_subscription(
             Pose2D, '/robot_pose', self.update_pose, 10)
        
-<<<<<<< HEAD
         '''with open('./waypoint_2.txt') as file:
             self.waypoints = [
                 (
@@ -79,13 +78,6 @@ class MovementController(Node):
         # intial set of waypoints
         self.waypoints = self.generate_waypoints()
         self.get_logger().info(f"INITIAL WAYPOINTS  = {self.waypoints}")
-=======
-       
-        self.pathplanning = PathPlan()
-        self.waypoints = self.pathplanning.get_shortest_path()
-        #self.waypoints = self.pathplanning.get_max_safety()
-        self.get_logger().info(f"WAYPOINTS  = {self.waypoints}")
->>>>>>> 1adc23b (roll back goal update and swtich the shortest path)
         self.waypoint_index = 1  # Waypoint 0 is the starting position
         self.loop_iteration = 0  # counts how many squares you've done
         self.pose = None
