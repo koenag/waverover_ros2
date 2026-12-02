@@ -33,6 +33,13 @@ ROBOT_RADIUS = 0.10
 
 OFFSET = (0.7, 0.4, 0)
 
+# Wall points for roomba
+WALL_B = 0
+WALL_T = 2
+WALL_L = 0
+WALL_R = 2
+CW = 0.22
+THRESHOLD_TO_CONVG = 0.1
 
 def wrap_angle(angle):
     return (angle + math.pi) % (2 * math.pi) - math.pi
@@ -64,11 +71,15 @@ class MovementController(Node):
                 for line in file if line.strip()
                     for x, y, theta in [map(float, line.split(','))]
             ]'''
-        self.pathplanning = PathPlan()
+        #self.pathplanning = PathPlan()
         #self.waypoints = self.pathplanning.get_shortest_path()
-        self.waypoints = self.pathplanning.get_max_safety()
-        self.get_logger().info(f"WAYPOINTS  = {self.waypoints}")
+        #self.waypoints = self.pathplanning.get_max_safety()
+
+        # intial set of waypoints
+        self.waypoints = self.generate_waypoints()
+        self.get_logger().info(f"INITIAL WAYPOINTS  = {self.waypoints}")
         self.waypoint_index = 1  # Waypoint 0 is the starting position
+        self.loop_iteration = 0  # counts how many squares you've done
         self.pose = None
         self.pose_time = 0.0
         self.used_pose_time = 0.0
@@ -92,6 +103,7 @@ class MovementController(Node):
         self.create_timer(REPORT_PERIOD, self.report_position_history)
 
         self.position_reached = False
+        self.has_converged = False
 
 
         # LOG: Controller initialization
@@ -161,12 +173,25 @@ class MovementController(Node):
             f'w={actual_angular:+.3f}rad/s | '
             f'L={left / scale:+.3f}, R={right / scale:+.3f}'
         )
+    def generate_waypoints(self):
+        i = self.loop_iteration
 
+        return [
+            (WALL_L + max(0, i-1)*CW, WALL_B + i*CW, -np.pi/2),
+            (WALL_R - i*CW, WALL_B + i*CW, 0),
+            (WALL_R - i*CW, WALL_T - i*CW, np.pi/2),
+            (WALL_L + i*CW, WALL_T - i*CW, -np.pi)
+        ]
+    def reached_level_coverage(self):
+        assert self.pose, f'No robot pose to establish whether robot has reached the center'
+        waypoints_overlap = self.waypoints[3][0] >= self.waypoints[2][0] or self.waypoints[0][1] >= self.waypoints[3][1]
+        return math.dist(self.pose[:2], self.waypoints[0][:2]) <= THRESHOLD_TO_CONVG or waypoints_overlap
+            
     def move(self):
         """Run short open-loop movements, then wait for a new localization pose."""
         now = time.monotonic()
 
-        if self.pause_until and now < self.pause_until:
+        if self.pause_until and now < self.pause_until or self.has_converged:
             self.command(0.0, 0.0)
             return
 
@@ -210,20 +235,33 @@ class MovementController(Node):
             )
             return
 
-        if self.waypoint_index >= len(self.waypoints):
-            self.command(0.0, 0.0)
+        if self.waypoint_index >= len(self.waypoints): # once it's reached waypoint 3 
+            #self.command(0.0, 0.0)
             self.get_logger().info(f"Trajectory: {self.position_history}")
             self.get_logger().info(f"Total linear distance travelled: {self.total_linear_distance_travelled}")
             self.get_logger().info(f"Total angular distance travelled: {self.total_angular_distance_travelled}")
-            return
+            self.loop_iteration += 1 #head back to the region you started in (along the L,B border)
+            self.waypoint_index = 0
 
+            #save position as soon as you finish the loop just as you're going to go back to waypoint 0 as some value called pos_at_end_of_loop
+            assert self.pose, f'There is no robot pose to establish if it has converged to the center of the room'
+            self.pos_at_end_of_loop = self.pose[:2]
+            self.waypoints = self.generate_waypoints()
+
+            if self.reached_level_coverage():
+                self.has_converged = True
+                self.command(0.0, 0.0)
+                self.get_logger().info("Reached Center")
+                return
+                    
         if self.pose is not None and self.pose_time > self.used_pose_time:
             self.used_pose_time = self.pose_time
             self.search = None
 
             current_x, current_y, current_heading = self.pose
-            goal_x, goal_y, goal_heading = self.waypoints[self.waypoint_index]
 
+            goal_x, goal_y, goal_heading = self.waypoints[self.waypoint_index]
+        
             dx = goal_x - current_x
             dy = goal_y - current_y
             distance_remaining = math.hypot(dx, dy)
@@ -265,6 +303,7 @@ class MovementController(Node):
                         f'[WAYPOINT REACHED] {self.waypoint_index}'
                     )
                     self.waypoint_index += 1
+                    
                     self.position_reached = False
                 else:
                     self.create_movement(
