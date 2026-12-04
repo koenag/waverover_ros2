@@ -15,11 +15,11 @@ tag_family: tag36h11
 
 tags:
   0:
-    position: [2.580, 0.500, 0.110]
+    position: [2.580, 0.250, 0.110]
     yaw_deg: 270
 
   1:
-    position: [0.000, 2.165, 0.140]
+    position: [0.000, 2.415, 0.140]
     yaw_deg: 90
 
   2:
