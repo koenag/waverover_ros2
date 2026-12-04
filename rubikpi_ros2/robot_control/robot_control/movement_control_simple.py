@@ -107,6 +107,7 @@ class MovementController(Node):
 
         self.position_reached = False
         self.has_converged = False
+        self.has_finished = False
 
 
         # LOG: Controller initialization
@@ -218,7 +219,24 @@ class MovementController(Node):
         """Run short open-loop movements, then wait for a new localization pose."""
         now = time.monotonic()
 
-        if self.pause_until and now < self.pause_until or self.has_converged:
+        if self.has_finished:
+            self.command(0.0, 0.0)
+            return
+
+        if self.has_converged and self.waypoint_index == 1:
+            self.has_finished = True
+            self.command(0.0, 0.0)
+
+            self.get_logger().info(f"Trajectory: {self.position_history}")
+            self.get_logger().info(f"Total linear distance travelled: {self.total_linear_distance_travelled}")
+            self.get_logger().info(f"Total angular distance travelled: {self.total_angular_distance_travelled}")
+
+            self.save_trajectory()
+            self.get_logger().info("Coverage complete")
+            return
+            
+        
+        if self.pause_until and now < self.pause_until:
             self.command(0.0, 0.0)
             return
 
@@ -273,17 +291,9 @@ class MovementController(Node):
             assert self.pose, f'There is no robot pose to establish if it has converged to the center of the room'
             self.pos_at_end_of_loop = self.pose[:2]
             self.waypoints = self.generate_waypoints()
-
-            if self.reached_level_coverage():
-                self.get_logger().info(f"Trajectory: {self.position_history}")
-                self.get_logger().info(f"Total linear distance travelled: {self.total_linear_distance_travelled}")
-                self.get_logger().info(f"Total angular distance travelled: {self.total_angular_distance_travelled}")
-                self.has_converged = True
-                self.command(0.0, 0.0)
-                self.save_trajectory()
-                self.get_logger().info("Reached Center")
-                return
-                    
+            
+            self.has_converged = self.reached_level_coverage()
+                                
         if self.pose is not None and self.pose_time > self.used_pose_time:
             self.used_pose_time = self.pose_time
             self.search = None
